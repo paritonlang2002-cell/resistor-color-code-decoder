@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Resistor Color Code Decoder</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 15px;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080808;
+            color: #ffffff;
+        }
+
+        .main-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .calculator-card {
+            width: min(100%, 750px);
+            padding: 35px;
+            background: #151515;
+            border: 1px solid #303030;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 27px;
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            margin-bottom: 30px;
+            text-align: center;
+            color: #999999;
+            font-size: 14px;
+        }
+
+        .mode-switch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 25px;
+            padding: 5px;
+            background: #202020;
+            border-radius: 10px;
+        }
+
+        .mode-switch button {
+            padding: 13px 8px;
+            color: #aaaaaa;
+            background: transparent;
+            border: none;
+            border-radius: 7px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .mode-switch button.active {
+            color: #111111;
+            background: #ffffff;
+            font-weight: bold;
+        }
+
+        .mode-panel {
+            display: none;
+            animation: appear 0.3s ease;
+        }
+
+        .mode-panel.active {
+            display: block;
+        }
+
+        .section-heading {
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label,
+        .band-control label {
+            display: block;
+            margin-bottom: 9px;
+            color: #bbbbbb;
+            font-size: 14px;
+        }
+
+        select,
+        input {
+            width: 100%;
+            height: 48px;
+            padding: 0 13px;
+            color: #ffffff;
+            background: #202020;
+            border: 1px solid #404040;
+            border-radius: 8px;
+            outline: none;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            transition: border-color 0.2s, background 0.2s;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: #ffffff;
+            background: #252525;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        select option {
+            background: #202020;
+            color: #ffffff;
+        }
+
+        .band-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 13px;
+        }
+
+        .band-control {
+            min-width: 0;
+        }
+
+        .resistor-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 30px 0;
+            padding: 35px 15px;
+            background: #202020;
+            border: 1px solid #383838;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .resistor {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: min(100%, 390px);
+            height: 48px;
+            padding: 0 20px;
+            background: #c9a875;
+            border: 1px solid #94764c;
+            border-radius: 24px;
+            box-shadow: inset 0 5px 8px rgba(255, 255, 255, 0.2),
+                        inset 0 -5px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .resistor::before,
+        .resistor::after {
+            position: absolute;
+            top: 20px;
+            width: 45px;
+            height: 8px;
+            background: #b9b9b9;
+            border: 1px solid #888888;
+            content: "";
+            z-index: -1;
+        }
+
+        .resistor::before {
+            right: 100%;
+        }
+
+        .resistor::after {
+            left: 100%;
+        }
+
+        .resistor-band {
+            width: 15px;
+            height: 47px;
+            border-left: 1px solid rgba(0, 0, 0, 0.2);
+            border-right: 1px solid rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
+        }
+
+        .resistor-band.tolerance-band {
+            margin-left: 12px;
+        }
+
+        .resistor-info {
+            margin-top: 18px;
+            color: #999999;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .action-button {
+            width: 100%;
+            height: 50px;
+            color: #111111;
+            background: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .action-button:hover {
+            background: #dddddd;
+        }
+
+        .action-button:active {
+            transform: scale(0.98);
+        }
+
+        .result-section {
+            display: none;
+            margin-top: 25px;
+            padding: 22px;
+            background: #202020;
+            border: 1px solid #383838;
+            border-radius: 12px;
+            animation: appear 0.3s ease;
+        }
+
+        .result-section.show {
+            display: block;
+        }
+
+        .result-section h3 {
+            margin-bottom: 18px;
+            font-size: 17px;
+            font-weight: 500;
+        }
+
+        .result-value {
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: clamp(27px, 6vw, 38px);
+            font-weight: bold;
+            overflow-wrap: anywhere;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .detail-item {
+            padding: 13px;
+            background: #171717;
+            border: 1px solid #333333;
+            border-radius: 8px;
+        }
+
+        .detail-item span {
+            display: block;
+            margin-bottom: 7px;
+            color: #999999;
+            font-size: 12px;
+        }
+
+        .detail-item strong {
+            font-size: 15px;
+            font-weight: 500;
+            overflow-wrap: anywhere;
+        }
+
+        .generated-bands {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: wrap;
+            margin: 25px 0;
+        }
+
+        .generated-band {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 48px;
+        }
+
+        .generated-band-color {
+            width: 36px;
+            height: 65px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .generated-band span {
+            color: #aaaaaa;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .error-message {
+            display: none;
+            margin-top: 18px;
+            padding: 13px;
+            color: #ff8b8b;
+            background: #301919;
+            border: 1px solid #663333;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .reset-button {
+            width: 100%;
+            margin-top: 15px;
+            padding: 12px;
+            color: #cccccc;
+            background: transparent;
+            border: 1px solid #444444;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .reset-button:hover {
+            color: #ffffff;
+            background: #303030;
+        }
+
+        @keyframes appear {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 550px) {
+            .calculator-card {
+                padding: 25px 17px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .band-controls {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+
+            .resistor-display {
+                padding: 30px 10px;
+            }
+
+            .resistor {
+                padding: 0 12px;
+            }
+
+            .resistor-band {
+                width: 12px;
+            }
+
+            .result-section {
+                padding: 17px;
+            }
+        }
+
+        @media (max-width: 350px) {
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+
+            .mode-switch button {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="main-container">
+        <div class="calculator-card">
+
+            <h1>Resistor Color Code Decoder</h1>
+            <p class="subtitle">Decode resistance values or generate resistor color bands</p>
+
+            <div class="mode-switch">
+                <button class="active" data-mode="decode">Color to Resistance</button>
+                <button data-mode="encode">Resistance to Color</button>
+            </div>
+
+            <section class="mode-panel active" id="decodePanel">
+
+                <h2 class="section-heading">Select Resistor Bands</h2>
+
+                <div class="form-group">
+                    <label for="decodeBandCount">Resistor Configuration</label>
+                    <select id="decodeBandCount">
+                        <option value="4">4-Band Resistor</option>
+                        <option value="5">5-Band Resistor</option>
+                        <option value="6">6-Band Resistor</option>
+                    </select>
+                </div>
+
+                <div class="band-controls" id="decodeControls"></div>
+
+                <div class="resistor-display">
+                    <div class="resistor" id="decodeResistor"></div>
+                </div>
+
+                <button class="action-button" id="decodeButton">Decode Resistance</button>
+
+                <div class="error-message" id="decodeError" role="alert"></div>
+
+                <div class="result-section" id="decodeResult">
+
+                    <h3>Resistance Result</h3>
+
+                    <div class="result-value" id="decodeValue"></div>
+
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <span>Resistance</span>
+                            <strong id="decodeOhms"></strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Tolerance</span>
+                            <strong id="decodeTolerance"></strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Multiplier</span>
+                            <strong id="decodeMultiplier"></strong>
+                        </div>
+
+                        <div class="detail-item" id="decodeTempItem">
+                            <span>Temperature Coefficient</span>
+                            <strong id="decodeTemp"></strong>
+                        </div>
+
+                        <div class="detail-item" id="decodeRangeItem">
+                            <span>Minimum Resistance</span>
+                            <strong id="decodeMinimum"></strong>
+                        </div>
+
+                        <div class="detail-item" id="decodeMaximumItem">
+                            <span>Maximum Resistance</span>
+                            <strong id="decodeMaximum"></strong>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <section class="mode-panel" id="encodePanel">
+
+                <h2 class="section-heading">Generate Color Bands</h2>
+
+                <div class="form-group">
+                    <label for="resistanceInput">Resistance Value</label>
+                    <input type="text" id="resistanceInput" placeholder="Example: 4.7kΩ">
+                </div>
+
+                <div class="form-group">
+                    <label for="encodeBandCount">Resistor Configuration</label>
+                    <select id="encodeBandCount">
+                        <option value="4">4-Band Resistor</option>
+                        <option value="5">5-Band Resistor</option>
+                        <option value="6">6-Band Resistor</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="toleranceInput">Tolerance</label>
+                    <select id="toleranceInput"></select>
+                </div>
+
+                <div class="form-group" id="tempInputGroup" style="display: none;">
+                    <label for="tempInput">Temperature Coefficient</label>
+                    <select id="tempInput"></select>
+                </div>
+
+                <button class="action-button" id="encodeButton">Generate Color Code</button>
+
+                <div class="error-message" id="encodeError" role="alert"></div>
+
+                <div class="result-section" id="encodeResult">
+
+                    <h3>Generated Resistor Color Code</h3>
+
+                    <div class="result-value" id="encodeValue"></div>
+
+                    <div class="generated-bands" id="generatedBands"></div>
+
+                    <div class="result-details">
+                        <div class="detail-item">
+                            <span>Resistance</span>
+                            <strong id="encodeOhms"></strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Color Band Sequence</span>
+                            <strong id="encodeSequence"></strong>
+                        </div>
+
+                        <div class="detail-item">
+                            <span>Tolerance</span>
+                            <strong id="encodeTolerance"></strong>
+                        </div>
+
+                        <div class="detail-item" id="encodeTempItem">
+                            <span>Temperature Coefficient</span>
+                            <strong id="encodeTemp"></strong>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        const colors = [
+            { name: "Black", hex: "#000000", digit: 0, multiplier: 1 },
+            { name: "Brown", hex: "#8B4513", digit: 1, multiplier: 10 },
+            { name: "Red", hex: "#E53935", digit: 2, multiplier: 100 },
+            { name: "Orange", hex: "#F57C00", digit: 3, multiplier: 1000 },
+            { name: "Yellow", hex: "#FDD835", digit: 4, multiplier: 10000 },
+            { name: "Green", hex: "#388E3C", digit: 5, multiplier: 100000 },
+            { name: "Blue", hex: "#1976D2", digit: 6, multiplier: 1000000 },
+            { name: "Violet", hex: "#8E44AD", digit: 7, multiplier: 10000000 },
+            { name: "Gray", hex: "#9E9E9E", digit: 8, multiplier: 100000000 },
+            { name: "White", hex: "#FFFFFF", digit: 9, multiplier: 1000000000 },
+            { name: "Gold", hex: "#D4AF37", multiplier: 0.1 },
+            { name: "Silver", hex: "#C0C0C0", multiplier: 0.01 }
+        ];
+
+        const tolerances = [
+            { name: "Brown", hex: "#8B4513", value: 1 },
+            { name: "Red", hex: "#E53935", value: 2 },
+            { name: "Green", hex: "#388E3C", value: 0.5 },
+            { name: "Blue", hex: "#1976D2", value: 0.25 },
+            { name: "Violet", hex: "#8E44AD", value: 0.1 },
+            { name: "Gray", hex: "#9E9E9E", value: 0.05 },
+            { name: "Gold", hex: "#D4AF37", value: 5 },
+            { name: "Silver", hex: "#C0C0C0", value: 10 },
+            { name: "None", hex: "#C9A875", value: 20 }
+        ];
+
+        const temperatureCoefficients = [
+            { name: "Black", hex: "#000000", value: 250 },
+            { name: "Brown", hex: "#8B4513", value: 100 },
+            { name: "Red", hex: "#E53935", value: 50 },
+            { name: "Orange", hex: "#F57C00", value: 15 },
+            { name: "Yellow", hex: "#FDD835", value: 25 },
+            { name: "Green", hex: "#388E3C", value: 20 },
+            { name: "Blue", hex: "#1976D2", value: 10 },
+            { name: "Violet", hex: "#8E44AD", value: 5 },
+            { name: "Gray", hex: "#9E9E9E", value: 1 }
+        ];
+
+        const modeButtons = document.querySelectorAll("[data-mode]");
+        const decodePanel = document.getElementById("decodePanel");
+        const encodePanel = document.getElementById("encodePanel");
+
+        const decodeBandCount = document.getElementById("decodeBandCount");
+        const encodeBandCount = document.getElementById("encodeBandCount");
+
+        const decodeControls = document.getElementById("decodeControls");
+        const decodeResistor = document.getElementById("decodeResistor");
+
+        const decodeButton = document.getElementById("decodeButton");
+        const encodeButton = document.getElementById("encodeButton");
+
+        const toleranceInput = document.getElementById("toleranceInput");
+        const tempInput = document.getElementById("tempInput");
+
+        let decodeBandValues = [];
+
+        function populateSelect(select, options, selectedValue) {
+            select.innerHTML = "";
+
+            options.forEach(option => {
+                const element = document.createElement("option");
+
+                element.value = option.name;
+                element.textContent = option.name;
+
+                if (option.name === selectedValue) {
+                    element.selected = true;
+                }
+
+                select.appendChild(element);
+            });
+        }
+
+        function getColor(name) {
+            return colors.find(color => color.name === name);
+        }
+
+        function getTolerance(name) {
+            return tolerances.find(tolerance => tolerance.name === name);
+        }
+
+        function getTemperature(name) {
+            return temperatureCoefficients.find(item => item.name === name);
+        }
+
+        function createBand(color, toleranceBand = false) {
+            const band = document.createElement("div");
+
+            band.className = toleranceBand
+                ? "resistor-band tolerance-band"
+                : "resistor-band";
+
+            band.style.backgroundColor = color.hex;
+            band.title = color.name;
+
+            return band;
+        }
+
+        function renderResistor(container, bandNames, bandCount) {
+            container.innerHTML = "";
+
+            const digitCount = bandCount - 2;
+
+            bandNames.forEach((name, index) => {
+                const color = getColor(name) ||
+                    tolerances.find(item => item.name === name) ||
+                    getTemperature(name);
+
+                if (!color) {
+                    return;
+                }
+
+                const isTolerance = index === digitCount + 1;
+
+                container.appendChild(
+                    createBand(color, isTolerance)
+                );
+            });
+        }
+
+        function initializeDecode() {
+            const bandCount = Number(decodeBandCount.value);
+
+            const digitCount = bandCount - 2;
+
+            decodeControls.innerHTML = "";
+
+            const bandOptions = [];
+
+            for (let i = 0; i < digitCount; i++) {
+                bandOptions.push({
+                    label: `Band ${i + 1}`,
+                    options: colors.filter(color => color.digit !== undefined),
+                    defaultValue: i === 0 ? "Brown" : "Black"
+                });
+            }
+
+            bandOptions.push({
+                label: "Multiplier",
+                options: colors,
+                defaultValue: "Red"
+            });
+
+            bandOptions.push({
+                label: "Tolerance",
+                options: tolerances,
+                defaultValue: "Gold"
+            });
+
+            if (bandCount === 6) {
+                bandOptions.push({
+                    label: "Temperature Coefficient",
+                    options: temperatureCoefficients,
+                    defaultValue: "Brown"
+                });
+            }
+
+            bandOptions.forEach((band, index) => {
+                const wrapper = document.createElement("div");
+                wrapper.className = "band-control";
+
+                const label = document.createElement("label");
+                label.textContent = band.label;
+
+                const select = document.createElement("select");
+                select.dataset.band = index;
+
+                populateSelect(
+                    select,
+                    band.options,
+                    band.defaultValue
+                );
+
+                select.addEventListener("change", updateDecodePreview);
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(select);
+
+                decodeControls.appendChild(wrapper);
+            });
+
+            updateDecodePreview();
+            clearDecodeResults();
+        }
+
+        function updateDecodePreview() {
+            const selects = decodeControls.querySelectorAll("select");
+
+            decodeBandValues = Array.from(selects).map(select => select.value);
+
+            renderResistor(
+                decodeResistor,
+                decodeBandValues,
+                Number(decodeBandCount.value)
+            );
+        }
+
+        function clearDecodeResults() {
+            document.getElementById("decodeResult").classList.remove("show");
+            document.getElementById("decodeError").classList.remove("show");
+        }
+
+        function showError(elementId, message) {
+            const element = document.getElementById(elementId);
+
+            element.textContent = message;
+            element.classList.add("show");
+        }
+
+        function formatResistance(value) {
+            const absoluteValue = Math.abs(value);
+
+            if (absoluteValue >= 1e9) {
+                return `${Number((value / 1e9).toPrecision(6))} GΩ`;
+            }
+
+            if (absoluteValue >= 1e6) {
+                return `${Number((value / 1e6).toPrecision(6))} MΩ`;
+            }
+
+            if (absoluteValue >= 1e3) {
+                return `${Number((value / 1e3).toPrecision(6))} kΩ`;
+            }
+
+            if (absoluteValue > 0 && absoluteValue < 1) {
+                return `${Number(value.toPrecision(6))} Ω`;
+            }
+
+            return `${Number(value.toPrecision(6))} Ω`;
+        }
+
+        function formatMultiplier(value) {
+            if (value >= 1000) {
+                return `${formatResistance(value)}`;
+            }
+
+            if (value < 1) {
+                return `${value} Ω`;
+            }
+
+            return `${value} Ω`;
+        }
+
+        function calculateDecode() {
+            clearDecodeResults();
+
+            const bandCount = Number(decodeBandCount.value);
+            const digitCount = bandCount - 2;
+
+            const digits = decodeBandValues.slice(0, digitCount).map(name => {
+                const color = getColor(name);
+                return color ? color.digit : null;
+            });
+
+            const multiplierColor = getColor(decodeBandValues[digitCount]);
+            const toleranceColor = getTolerance(decodeBandValues[digitCount + 1]);
+
+            if (
+                digits.some(digit => digit === null) ||
+                !multiplierColor ||
+                multiplierColor.multiplier === undefined ||
+                !toleranceColor
+            ) {
+                showError("decodeError", "Please select valid resistor color bands.");
+                return;
+            }
+
+            const significantDigits = Number(digits.join(""));
+            const resistance = significantDigits * multiplierColor.multiplier;
+
+            if (!Number.isFinite(resistance) || resistance <= 0) {
+                showError("decodeError", "Unable to calculate this resistance value.");
+                return;
+            }
+
+            const tolerance = toleranceColor.value;
+            const minimum = resistance * (1 - tolerance / 100);
+            const maximum = resistance * (1 + tolerance / 100);
+
+            document.getElementById("decodeValue").textContent =
+                formatResistance(resistance);
+
+            document.getElementById("decodeOhms").textContent =
+                `${resistance.toPrecision(7)} Ω`;
+
+            document.getElementById("decodeTolerance").textContent =
+                `±${tolerance}%`;
+
+            document.getElementById("decodeMultiplier").textContent =
+                `× ${multiplierColor.multiplier}`;
+
+            document.getElementById("decodeMinimum").textContent =
+                formatResistance(minimum);
+
+            document.getElementById("decodeMaximum").textContent =
+                formatResistance(maximum);
+
+            const tempItem = document.getElementById("decodeTempItem");
+
+            if (bandCount === 6) {
+                const tempColor = getTemperature(decodeBandValues[5]);
+
+                if (!tempColor) {
+                    showError("decodeError", "Invalid temperature coefficient band.");
+                    return;
+                }
+
+                document.getElementById("decodeTemp").textContent =
+                    `${tempColor.value} ppm/K`;
+
+                tempItem.style.display = "block";
+            } else {
+                tempItem.style.display = "none";
+            }
+
+            document.getElementById("decodeResult").classList.add("show");
+        }
+
+        function parseResistance(value) {
+            const normalized = value
+                .trim()
+                .replace(/,/g, "")
+                .replace(/ohms?|Ω/gi, "")
+                .trim();
+
+            const match = normalized.match(
+                /^([+]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([kKmMgG]?)$/i
+            );
+
+            if (!match) {
+                return NaN;
+            }
+
+            const number = Number(match[1]);
+            const unit = match[2].toUpperCase();
+
+            const multipliers = {
+                "": 1,
+                K: 1e3,
+                M: 1e6,
+                G: 1e9
+            };
+
+            return number * multipliers[unit];
+        }
+
+        function findMultiplier(exponent) {
+            return colors.find(color => {
+                return color.multiplier === Math.pow(10, exponent);
+            });
+        }
+
+        function findTolerance(value) {
+            return tolerances.find(item => item.value === value);
+        }
+
+        function generateColorCode() {
+            document.getElementById("encodeResult").classList.remove("show");
+            document.getElementById("encodeError").classList.remove("show");
+
+            const resistance = parseResistance(
+                document.getElementById("resistanceInput").value
+            );
+
+            if (!Number.isFinite(resistance) || resistance <= 0) {
+                showError(
+                    "encodeError",
+                    "Please enter a valid positive resistance value, such as 470, 4.7kΩ or 2.2MΩ."
+                );
+                return;
+            }
+
+            const bandCount = Number(encodeBandCount.value);
+            const significantCount = bandCount === 4 ? 2 : 3;
+
+            const tolerance = Number(toleranceInput.value);
+            const toleranceColor = findTolerance(tolerance);
+
+            if (!toleranceColor) {
+                showError("encodeError", "Please select a valid tolerance.");
+                return;
+            }
+
+            let exponent = Math.floor(Math.log10(resistance)) -
+                (significantCount - 1);
+
+            let significantDigits = Math.round(
+                resistance / Math.pow(10, exponent)
+            );
+
+            if (significantDigits >= Math.pow(10, significantCount)) {
+                significantDigits /= 10;
+                exponent++;
+            }
+
+            const digitString = String(significantDigits)
+                .padStart(significantCount, "0");
+
+            const digits = digitString.split("").map(Number);
+
+            if (
+                digits.length !== significantCount ||
+                digits.some((digit, index) => {
+                    return !Number.isInteger(digit) ||
+                        (index === 0 && digit === 0);
+                })
+            ) {
+                showError("encodeError", "Unable to generate a valid significant-digit sequence.");
+                return;
+            }
+
+            const multiplierColor = findMultiplier(exponent);
+
+            if (!multiplierColor) {
+                showError(
+                    "encodeError",
+                    "This resistance value is outside the supported standard resistor color-code multiplier range."
+                );
+                return;
+            }
+
+            const generatedResistance =
+                significantDigits * Math.pow(10, exponent);
+
+            if (!Number.isFinite(generatedResistance)) {
+                showError("encodeError", "The resistance value is too large.");
+                return;
+            }
+
+            const digitColors = digits.map(digit => {
+                return colors.find(color => color.digit === digit);
+            });
+
+            const bandNames = [
+                ...digitColors.map(color => color.name),
+                multiplierColor.name,
+                toleranceColor.name
+            ];
+
+            let tempColor = null;
+
+            if (bandCount === 6) {
+                tempColor = getTemperature(tempInput.value);
+
+                if (!tempColor) {
+                    showError("encodeError", "Please select a valid temperature coefficient.");
+                    return;
+                }
+
+                bandNames.push(tempColor.name);
+            }
+
+            document.getElementById("encodeValue").textContent =
+                formatResistance(generatedResistance);
+
+            document.getElementById("encodeOhms").textContent =
+                `${generatedResistance.toPrecision(7)} Ω`;
+
+            document.getElementById("encodeSequence").textContent =
+                bandNames.join(" – ");
+
+            document.getElementById("encodeTolerance").textContent =
+                `±${tolerance}%`;
+
+            const tempItem = document.getElementById("encodeTempItem");
+
+            if (bandCount === 6) {
+                document.getElementById("encodeTemp").textContent =
+                    `${tempColor.value} ppm/K`;
+
+                tempItem.style.display = "block";
+            } else {
+                tempItem.style.display = "none";
+            }
+
+            const generatedBands = document.getElementById("generatedBands");
+
+            generatedBands.innerHTML = "";
+
+            bandNames.forEach((name, index) => {
+                const color = getColor(name) ||
+                    getTolerance(name) ||
+                    getTemperature(name);
+
+                const wrapper = document.createElement("div");
+                wrapper.className = "generated-band";
+
+                const band = document.createElement("div");
+                band.className = "generated-band-color";
+                band.style.backgroundColor = color.hex;
+
+                const label = document.createElement("span");
+                label.textContent = name;
+
+                wrapper.appendChild(band);
+                wrapper.appendChild(label);
+
+                generatedBands.appendChild(wrapper);
+            });
+
+            const rounded = Math.abs(
+                generatedResistance - resistance
+            ) > Math.max(resistance * 1e-10, 1e-12);
+
+            document.getElementById("encodeResult").classList.add("show");
+
+            if (rounded) {
+                document.getElementById("encodeValue").textContent += " (Nearest)";
+            }
+        }
+
+        function initializeEncode() {
+            populateSelect(
+                toleranceInput,
+                tolerances,
+                "Gold"
+            );
+
+            populateSelect(
+                tempInput,
+                temperatureCoefficients,
+                "Brown"
+            );
+
+            updateEncodeConfiguration();
+        }
+
+        function updateEncodeConfiguration() {
+            const isSixBand = Number(encodeBandCount.value) === 6;
+
+            document.getElementById("tempInputGroup").style.display =
+                isSixBand ? "block" : "none";
+
+            document.getElementById("encodeResult").classList.remove("show");
+            document.getElementById("encodeError").classList.remove("show");
+        }
+
+        function switchMode(mode) {
+            modeButtons.forEach(button => {
+                button.classList.toggle(
+                    "active",
+                    button.dataset.mode === mode
+                );
+            });
+
+            decodePanel.classList.toggle("active", mode === "decode");
+            encodePanel.classList.toggle("active", mode === "encode");
+        }
+
+        function resetDecode() {
+            initializeDecode();
+        }
+
+        modeButtons.forEach(button => {
+            button.addEventListener("click", function () {
+                switchMode(this.dataset.mode);
+            });
+        });
+
+        decodeBandCount.addEventListener("change", initializeDecode);
+
+        encodeBandCount.addEventListener("change", updateEncodeConfiguration);
+
+        decodeButton.addEventListener("click", calculateDecode);
+
+        encodeButton.addEventListener("click", generateColorCode);
+
+        initializeDecode();
+        initializeEncode();
+    </script>
+
+</body>
+
+</html>
